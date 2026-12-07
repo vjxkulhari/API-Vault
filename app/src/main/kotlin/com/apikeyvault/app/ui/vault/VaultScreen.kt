@@ -187,7 +187,7 @@ fun VaultHomeScreen(
                     .navigationBarsPadding(),
                 )
               } else {
-                val baseTopPadding = if (!uiState.settings.isLockConfigured) 268.dp else 196.dp
+                val baseTopPadding = if (!uiState.settings.isLockConfigured) 304.dp else 232.dp
                 val topListPadding = baseTopPadding +
                   (if (uiState.clipboardClearSecondsRemaining != null) 40.dp else 0.dp) +
                   (if (uiState.availableUpdate != null) 72.dp else 0.dp)
