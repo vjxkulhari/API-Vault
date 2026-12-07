@@ -154,7 +154,9 @@ fun VaultHomeScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
           if (uiState.isLoaded && uiState.entries.isNotEmpty()) {
-            LiquidGlassFab(onClick = onAddClick)
+            Box(modifier = Modifier.padding(bottom = 44.dp)) {
+              LiquidGlassFab(onClick = onAddClick)
+            }
           }
         },
       ) { _ ->
@@ -411,17 +413,16 @@ private fun VaultGlassHeader(
   val navGradient = if (darkTheme) {
     Brush.verticalGradient(
       colorStops = arrayOf(
-        0.0f to Color(0xFF3B0764),
-        0.52f to Color(0xFF6B21A8),
-        1.0f to Color(0xFF9333EA),
+        0.0f to Color(0xFF0D0817),
+        1.0f to Color(0xFF0D0817),
       ),
     )
   } else {
     Brush.verticalGradient(
       colorStops = arrayOf(
-        0.0f to Color(0xFF9A3412),
-        0.52f to Color(0xFFC2410C),
-        1.0f to Color(0xFFEA580C),
+        0.0f to Color(0xFF7C2D12),
+        0.52f to Color(0xFF9A3412),
+        1.0f to Color(0xFFC2410C),
       ),
     )
   }
@@ -429,6 +430,12 @@ private fun VaultGlassHeader(
   Box(
     modifier = Modifier
       .fillMaxWidth()
+      .shadow(
+        elevation = if (darkTheme) 4.dp else 14.dp,
+        shape = navShape,
+        ambientColor = if (darkTheme) Color.Black.copy(alpha = 0.35f) else Color(0xFF7C2D12).copy(alpha = 0.45f),
+        spotColor = if (darkTheme) Color.Black.copy(alpha = 0.40f) else Color(0xFF431407).copy(alpha = 0.50f),
+      )
       .liquidGlassSurface(
         shape = navShape,
         surfaceBrush = navGradient,
@@ -442,7 +449,7 @@ private fun VaultGlassHeader(
       modifier = Modifier
         .fillMaxWidth()
         .statusBarsPadding()
-        .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp),
+        .padding(start = 16.dp, end = 16.dp, top = 36.dp, bottom = 16.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Image(
@@ -453,10 +460,10 @@ private fun VaultGlassHeader(
           .size(40.dp)
           .shadow(
             elevation = 8.dp,
-            shape = CircleShape,
+            shape = RoundedCornerShape(10.dp),
             ambientColor = if (darkTheme) Color(0xFF4C1D95).copy(alpha = 0.55f) else Color(0xFF431407).copy(alpha = 0.45f),
           )
-          .clip(CircleShape),
+          .clip(RoundedCornerShape(10.dp)),
       )
 
       Spacer(modifier = Modifier.width(12.dp))

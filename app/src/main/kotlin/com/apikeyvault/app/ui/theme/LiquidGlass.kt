@@ -47,7 +47,7 @@ fun LiquidGlassMeshCanvas(
 ) {
   Canvas(modifier = modifier.fillMaxSize()) {
     val baseGradient = if (darkTheme) {
-      listOf(Color(0xFF020105), Color(0xFF070310), Color(0xFF030107))
+      listOf(Color(0xFF241633), Color(0xFF1B1228), Color(0xFF160F23))
     } else {
       listOf(Color(0xFFFFF8F3), Color(0xFFFCEEE4), Color(0xFFF6E6DA))
     }
@@ -59,47 +59,37 @@ fun LiquidGlassMeshCanvas(
       )
     )
 
-    drawCircle(
-      brush = Brush.radialGradient(
-        colors = if (darkTheme) {
-          listOf(Color(0xFF6B21A8).copy(alpha = 0.28f), Color.Transparent)
-        } else {
-          listOf(Color(0xFFEA580C).copy(alpha = 0.36f), Color.Transparent)
-        },
+    if (!darkTheme) {
+      drawCircle(
+        brush = Brush.radialGradient(
+          colors = listOf(Color(0xFFEA580C).copy(alpha = 0.36f), Color.Transparent),
+          center = Offset(size.width * 0.14f, size.height * 0.10f),
+          radius = size.width * 0.85f,
+        ),
         center = Offset(size.width * 0.14f, size.height * 0.10f),
         radius = size.width * 0.85f,
-      ),
-      center = Offset(size.width * 0.14f, size.height * 0.10f),
-      radius = size.width * 0.85f,
-    )
+      )
 
-    drawCircle(
-      brush = Brush.radialGradient(
-        colors = if (darkTheme) {
-          listOf(Color(0xFF86198F).copy(alpha = 0.18f), Color.Transparent)
-        } else {
-          listOf(Color(0xFFC2410C).copy(alpha = 0.26f), Color.Transparent)
-        },
+      drawCircle(
+        brush = Brush.radialGradient(
+          colors = listOf(Color(0xFFC2410C).copy(alpha = 0.26f), Color.Transparent),
+          center = Offset(size.width * 0.90f, size.height * 0.38f),
+          radius = size.width * 0.78f,
+        ),
         center = Offset(size.width * 0.90f, size.height * 0.38f),
         radius = size.width * 0.78f,
-      ),
-      center = Offset(size.width * 0.90f, size.height * 0.38f),
-      radius = size.width * 0.78f,
-    )
+      )
 
-    drawCircle(
-      brush = Brush.radialGradient(
-        colors = if (darkTheme) {
-          listOf(Color(0xFF4C1D95).copy(alpha = 0.24f), Color.Transparent)
-        } else {
-          listOf(Color(0xFFF97316).copy(alpha = 0.28f), Color.Transparent)
-        },
+      drawCircle(
+        brush = Brush.radialGradient(
+          colors = listOf(Color(0xFFF97316).copy(alpha = 0.28f), Color.Transparent),
+          center = Offset(size.width * 0.34f, size.height * 0.56f),
+          radius = size.width * 0.68f,
+        ),
         center = Offset(size.width * 0.34f, size.height * 0.56f),
         radius = size.width * 0.68f,
-      ),
-      center = Offset(size.width * 0.34f, size.height * 0.56f),
-      radius = size.width * 0.68f,
-    )
+      )
+    }
 
     drawCircle(
       brush = Brush.radialGradient(
