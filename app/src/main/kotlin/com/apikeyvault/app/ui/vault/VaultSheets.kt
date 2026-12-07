@@ -723,7 +723,7 @@ fun SettingsAndBackupSheet(
           .fillMaxWidth()
           .verticalScroll(scrollState)
           .navigationBarsPadding()
-          .padding(bottom = 20.dp),
+          .padding(bottom = 56.dp),
       ) {
 
       Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
