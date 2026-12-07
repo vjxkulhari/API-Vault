@@ -12,8 +12,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PersistableBundle
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -64,6 +62,8 @@ fun VaultApp(
   biometricAvailable: Boolean,
   onRequestBiometricUnlock: (onSuccess: () -> Unit) -> Unit,
   onBlockScreenshotsChanged: (Boolean) -> Unit,
+  onLaunchCreateBackup: (suggestedName: String, onResult: (Uri?) -> Unit) -> Unit,
+  onLaunchOpenBackup: (onResult: (Uri?) -> Unit) -> Unit,
 ) {
   val context = LocalContext.current
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -76,9 +76,9 @@ fun VaultApp(
   var selectedDetailEntryId by remember { mutableStateOf<String?>(null) }
   var showSettingsSheet by remember { mutableStateOf(false) }
 
-  var pendingExportPassphrase by remember { mutableStateOf<String?>(null) }
-  var pendingImportPassphrase by remember { mutableStateOf<String?>(null) }
-  var pendingImportMerge by remember { mutableStateOf(true) }
+  var pendingExportPassphrase by rememberSaveable { mutableStateOf<String?>(null) }
+  var pendingImportPassphrase by rememberSaveable { mutableStateOf<String?>(null) }
+  var pendingImportMerge by rememberSaveable { mutableStateOf(true) }
 
   val googleDriveInstalled = remember(context) {
     runCatching {
@@ -87,54 +87,52 @@ fun VaultApp(
     }.getOrDefault(false)
   }
 
-  val exportLauncher = rememberLauncherForActivityResult(
-    contract = ActivityResultContracts.CreateDocument("application/json"),
-  ) { uri: Uri? ->
+  val handleExportUri: (Uri?) -> Unit = { uri ->
     val passphrase = pendingExportPassphrase
     pendingExportPassphrase = null
-    if (uri == null || passphrase == null) return@rememberLauncherForActivityResult
-    scope.launch {
-      viewModel.exportEncryptedBackup(passphrase)
-        .onSuccess { jsonText ->
-          runCatching {
-            context.contentResolver.openOutputStream(uri)?.use { out ->
-              out.write(jsonText.toByteArray(Charsets.UTF_8))
-            } ?: error("Unable to open destination file")
-          }.onSuccess {
-            viewModel.notifyMessage("Backup saved")
-          }.onFailure { err ->
+    if (uri != null && passphrase != null) {
+      scope.launch {
+        viewModel.exportEncryptedBackup(passphrase)
+          .onSuccess { jsonText ->
+            runCatching {
+              context.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(jsonText.toByteArray(Charsets.UTF_8))
+              } ?: error("Unable to open destination file")
+            }.onSuccess {
+              viewModel.notifyMessage("Backup saved")
+            }.onFailure { err ->
+              viewModel.notifyMessage("Backup failed: ${err.message}")
+            }
+          }
+          .onFailure { err ->
             viewModel.notifyMessage("Backup failed: ${err.message}")
           }
-        }
-        .onFailure { err ->
-          viewModel.notifyMessage("Backup failed: ${err.message}")
-        }
+      }
     }
   }
 
-  val importLauncher = rememberLauncherForActivityResult(
-    contract = ActivityResultContracts.OpenDocument(),
-  ) { uri: Uri? ->
+  val handleImportUri: (Uri?) -> Unit = { uri ->
     val passphrase = pendingImportPassphrase
     val merge = pendingImportMerge
     pendingImportPassphrase = null
-    if (uri == null || passphrase == null) return@rememberLauncherForActivityResult
-    scope.launch {
-      val jsonText = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { input ->
-          input.readBytes().toString(Charsets.UTF_8)
-        } ?: error("Unable to read backup file")
-      }
-      jsonText.onSuccess { text ->
-        viewModel.importEncryptedBackup(text, passphrase, merge)
-          .onSuccess { count ->
-            viewModel.notifyMessage("Restored $count key(s)")
-          }
-          .onFailure {
-            viewModel.notifyMessage("Restore failed: wrong password or invalid file")
-          }
-      }.onFailure { err ->
-        viewModel.notifyMessage("Restore failed: ${err.message}")
+    if (uri != null && passphrase != null) {
+      scope.launch {
+        val jsonText = runCatching {
+          context.contentResolver.openInputStream(uri)?.use { input ->
+            input.readBytes().toString(Charsets.UTF_8)
+          } ?: error("Unable to read backup file")
+        }
+        jsonText.onSuccess { text ->
+          viewModel.importEncryptedBackup(text, passphrase, merge)
+            .onSuccess { count ->
+              viewModel.notifyMessage("Restored $count key(s)")
+            }
+            .onFailure {
+              viewModel.notifyMessage("Restore failed: wrong password or invalid file")
+            }
+        }.onFailure { err ->
+          viewModel.notifyMessage("Restore failed: ${err.message}")
+        }
       }
     }
   }
@@ -343,13 +341,13 @@ fun VaultApp(
               pendingExportPassphrase = passphrase
               showSettingsSheet = false
               val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
-              exportLauncher.launch("api-vault-backup-$stamp.json")
+              onLaunchCreateBackup("api-vault-backup-$stamp.json", handleExportUri)
             },
             onRequestImport = { passphrase, merge ->
               pendingImportPassphrase = passphrase
               pendingImportMerge = merge
               showSettingsSheet = false
-              importLauncher.launch(arrayOf("application/json", "*/*"))
+              onLaunchOpenBackup(handleImportUri)
             },
             onCheckUpdates = {
               showSettingsSheet = false

@@ -604,9 +604,9 @@ fun SettingsAndBackupSheet(
   val scrollState = rememberScrollState()
   val sheetShape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
   val sheetGlassTint = if (darkTheme) {
-    Color(0xFF140A24).copy(alpha = 0.56f)
+    Color(0xFF0A0514).copy(alpha = 0.85f)
   } else {
-    Color(0xFFFFF8F3).copy(alpha = 0.60f)
+    Color(0xFFFFF8F3).copy(alpha = 0.85f)
   }
   val switchColors = SwitchDefaults.colors(
     checkedThumbColor = Color.White,

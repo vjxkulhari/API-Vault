@@ -1,6 +1,8 @@
 package com.apikeyvault.app
 
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.SystemBarStyle
@@ -16,6 +18,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -27,6 +32,9 @@ import com.apikeyvault.app.ui.vault.VaultViewModel
 
 class MainActivity : FragmentActivity() {
 
+  private var pendingCreateBackupCallback: ((Uri?) -> Unit)? = null
+  private var pendingOpenBackupCallback: ((Uri?) -> Unit)? = null
+
   private val viewModel: VaultViewModel by viewModels {
     VaultViewModel.Factory(applicationContext)
   }
@@ -34,6 +42,7 @@ class MainActivity : FragmentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
+    applyImmersiveFullscreen()
 
     lifecycle.addObserver(
       LifecycleEventObserver { _, event ->
@@ -56,6 +65,7 @@ class MainActivity : FragmentActivity() {
           SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         }
         enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+        applyImmersiveFullscreen()
       }
 
       APIKeyVaultTheme(darkTheme = isDark) {
@@ -68,10 +78,26 @@ class MainActivity : FragmentActivity() {
             biometricAvailable = biometricAvailable,
             onRequestBiometricUnlock = ::promptBiometricUnlock,
             onBlockScreenshotsChanged = ::applyScreenshotProtection,
+            onLaunchCreateBackup = ::launchCreateBackupDocument,
+            onLaunchOpenBackup = ::launchOpenBackupDocument,
           )
         }
       }
     }
+  }
+
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    if (hasFocus) {
+      applyImmersiveFullscreen()
+    }
+  }
+
+  private fun applyImmersiveFullscreen() {
+    val controller = WindowCompat.getInsetsController(window, window.decorView)
+    controller.systemBarsBehavior =
+      WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    controller.hide(WindowInsetsCompat.Type.systemBars())
   }
 
   private fun applyScreenshotProtection(block: Boolean) {
@@ -115,5 +141,48 @@ class MainActivity : FragmentActivity() {
       )
       .build()
     prompt.authenticate(promptInfo)
+  }
+
+  private fun launchCreateBackupDocument(suggestedName: String, onResult: (Uri?) -> Unit) {
+    pendingCreateBackupCallback = onResult
+    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+      addCategory(Intent.CATEGORY_OPENABLE)
+      type = "application/json"
+      putExtra(Intent.EXTRA_TITLE, suggestedName)
+    }
+    @Suppress("DEPRECATION")
+    startActivityForResult(intent, REQUEST_CODE_CREATE_BACKUP)
+  }
+
+  private fun launchOpenBackupDocument(onResult: (Uri?) -> Unit) {
+    pendingOpenBackupCallback = onResult
+    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+      addCategory(Intent.CATEGORY_OPENABLE)
+      type = "*/*"
+      putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "*/*"))
+    }
+    @Suppress("DEPRECATION")
+    startActivityForResult(intent, REQUEST_CODE_OPEN_BACKUP)
+  }
+
+  @Suppress("DEPRECATION")
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    super.onActivityResult(requestCode, resultCode, data)
+    val uri = if (resultCode == RESULT_OK) data?.data else null
+    when (requestCode) {
+      REQUEST_CODE_CREATE_BACKUP -> {
+        pendingCreateBackupCallback?.invoke(uri)
+        pendingCreateBackupCallback = null
+      }
+      REQUEST_CODE_OPEN_BACKUP -> {
+        pendingOpenBackupCallback?.invoke(uri)
+        pendingOpenBackupCallback = null
+      }
+    }
+  }
+
+  companion object {
+    private const val REQUEST_CODE_CREATE_BACKUP = 1002
+    private const val REQUEST_CODE_OPEN_BACKUP = 1003
   }
 }

@@ -47,7 +47,7 @@ fun LiquidGlassMeshCanvas(
 ) {
   Canvas(modifier = modifier.fillMaxSize()) {
     val baseGradient = if (darkTheme) {
-      listOf(Color(0xFF040208), Color(0xFF0E071B), Color(0xFF06030C))
+      listOf(Color(0xFF020105), Color(0xFF070310), Color(0xFF030107))
     } else {
       listOf(Color(0xFFFFF8F3), Color(0xFFFCEEE4), Color(0xFFF6E6DA))
     }
@@ -62,7 +62,7 @@ fun LiquidGlassMeshCanvas(
     drawCircle(
       brush = Brush.radialGradient(
         colors = if (darkTheme) {
-          listOf(Color(0xFFA855F7).copy(alpha = 0.48f), Color.Transparent)
+          listOf(Color(0xFF6B21A8).copy(alpha = 0.28f), Color.Transparent)
         } else {
           listOf(Color(0xFFEA580C).copy(alpha = 0.36f), Color.Transparent)
         },
@@ -76,7 +76,7 @@ fun LiquidGlassMeshCanvas(
     drawCircle(
       brush = Brush.radialGradient(
         colors = if (darkTheme) {
-          listOf(Color(0xFFD946EF).copy(alpha = 0.34f), Color.Transparent)
+          listOf(Color(0xFF86198F).copy(alpha = 0.18f), Color.Transparent)
         } else {
           listOf(Color(0xFFC2410C).copy(alpha = 0.26f), Color.Transparent)
         },
@@ -90,7 +90,7 @@ fun LiquidGlassMeshCanvas(
     drawCircle(
       brush = Brush.radialGradient(
         colors = if (darkTheme) {
-          listOf(Color(0xFF7E22CE).copy(alpha = 0.36f), Color.Transparent)
+          listOf(Color(0xFF4C1D95).copy(alpha = 0.24f), Color.Transparent)
         } else {
           listOf(Color(0xFFF97316).copy(alpha = 0.28f), Color.Transparent)
         },
@@ -104,7 +104,7 @@ fun LiquidGlassMeshCanvas(
     drawCircle(
       brush = Brush.radialGradient(
         colors = if (darkTheme) {
-          listOf(Color(0xFF9333EA).copy(alpha = 0.32f), Color.Transparent)
+          listOf(Color(0xFF581C87).copy(alpha = 0.20f), Color.Transparent)
         } else {
           listOf(Color(0xFFFB923C).copy(alpha = 0.34f), Color.Transparent)
         },
