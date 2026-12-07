@@ -445,4 +445,4 @@ Developed and maintained by **VJXKULHARI**:
 
 - **Jetpack Compose & AndroidX** teams for Material 3, Lifecycle, and Biometric libraries.
 - **Kotlin & Kotlinx Serialization** teams.
-- **BitChord / Kyant0-inspired** `RenderEffect` and AGSL rounded-rectangle backdrop shader architecture adapted for API Vault's Liquid Glass surfaces.
+- **Kyant0-inspired** `RenderEffect` and AGSL rounded-rectangle backdrop shader architecture adapted for API Vault's Liquid Glass surfaces.
