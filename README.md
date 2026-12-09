@@ -100,19 +100,17 @@ Modern developers juggle dozens of API credentials across AI providers, cloud pl
 
 ## 06. Screenshots and UI Preview
 
-> All screenshots below were captured on an Android 16 emulator (`medium_phone`, `1080x2400`) using synthetic dummy data (`sk-proj-demo0000example1234`).
-
 <div align="center">
 
-| Empty State (Light) | Vault Home (Light) | Vault Home (Dark) |
-| :---: | :---: | :---: |
-| <img src="docs/assets/vault-empty-light.png" alt="Empty Vault Light Mode" width="240" /> | <img src="docs/assets/vault-home-light.png" alt="Vault Home Light Mode" width="240" /> | <img src="docs/assets/vault-home-dark.png" alt="Vault Home Dark Mode" width="240" /> |
-| *Edge-to-edge Dark Orange navbar and single-CTA empty state* | *Masked OpenAI key with Reveal & Copy controls and environment pills* | *Purple-Black obsidian Liquid Glass theme with Dark Purple navbar* |
-
-| Add API Key Sheet | Blurred Settings & Backup Drawer |
+| PIN & Biometric Lock | API Keys Vault |
 | :---: | :---: |
-| <img src="docs/assets/vault-add-key.png" alt="Add API Key Sheet" width="240" /> | <img src="docs/assets/vault-settings-blur.png" alt="Blurred Settings Drawer" width="240" /> |
-| *Quick service chips, auto icon detection, and Clipboard Paste* | *In-window frosted backdrop blur with swipe-down dismissal* |
+| <img src="docs/assets/vault-pin-lock.jpg" alt="PIN and Biometric Lock Screen" width="250" /> | <img src="docs/assets/vault-keys-list.jpg" alt="API Keys Vault Home" width="250" /> |
+| *Master PIN & Biometric unlock screen* | *Saved API keys with masked previews, Reveal & Copy controls* |
+
+| Settings & Backup Dock | Developer Profile |
+| :---: | :---: |
+| <img src="docs/assets/vault-settings-dock.jpg" alt="Settings and Backup Dock" width="250" /> | <img src="docs/assets/vault-developer.jpg" alt="Developer Profile Dialog" width="250" /> |
+| *Appearance, security controls, and encrypted backup options* | *Developer credit & social links* |
 
 </div>
 
