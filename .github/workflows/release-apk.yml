@@ -14,6 +14,66 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Validate signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          missing=()
+          [ -z "${KEYSTORE_BASE64}" ] && missing+=("ANDROID_KEYSTORE_BASE64")
+          [ -z "${KEYSTORE_PASSWORD}" ] && missing+=("ANDROID_KEYSTORE_PASSWORD")
+          [ -z "${KEY_ALIAS}" ] && missing+=("ANDROID_KEY_ALIAS")
+          [ -z "${KEY_PASSWORD}" ] && missing+=("ANDROID_KEY_PASSWORD")
+
+          if [ ${#missing[@]} -ne 0 ]; then
+            echo "::error::Missing required release signing secret(s): ${missing[*]}. Configure them in GitHub Repository Settings -> Secrets and variables -> Actions before publishing a release tag."
+            exit 1
+          fi
+
+          KEYSTORE_FILE="${RUNNER_TEMP}/release.keystore"
+          trap 'rm -f "${KEYSTORE_FILE}"' EXIT
+
+          if ! printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_FILE}" || [ ! -s "${KEYSTORE_FILE}" ]; then
+            echo "::error::Failed to decode ANDROID_KEYSTORE_BASE64 into a valid keystore file."
+            exit 1
+          fi
+
+          if ! keytool -list -keystore "${KEYSTORE_FILE}" -storepass "${KEYSTORE_PASSWORD}" -alias "${KEY_ALIAS}" >/dev/null 2>&1; then
+            echo "::error::Unable to verify keystore alias '${KEY_ALIAS}' with ANDROID_KEYSTORE_PASSWORD. Check your release signing secrets."
+            exit 1
+          fi
+
+      - name: Compute release version from Git tag
+        run: |
+          set -euo pipefail
+
+          TAG_NAME="${GITHUB_REF_NAME}"
+          VERSION_NAME="${TAG_NAME#[vV]}"
+          CORE_VERSION="${VERSION_NAME%%-*}"
+
+          if [[ ! "${CORE_VERSION}" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Tag '${TAG_NAME}' must follow semantic versioning (e.g. v1.0.4 or v1.0.4-rc1)."
+            exit 1
+          fi
+
+          MAJOR="${BASH_REMATCH[1]}"
+          MINOR="${BASH_REMATCH[2]}"
+          PATCH="${BASH_REMATCH[3]}"
+          VERSION_CODE=$((10#${MAJOR} * 10000 + 10#${MINOR} * 100 + 10#${PATCH}))
+
+          if [ "${VERSION_CODE}" -le 4 ]; then
+            echo "::error::Computed versionCode (${VERSION_CODE}) must be greater than 4 (v1.0.3)."
+            exit 1
+          fi
+
+          echo "VERSION_NAME=${VERSION_NAME}" >> "${GITHUB_ENV}"
+          echo "VERSION_CODE=${VERSION_CODE}" >> "${GITHUB_ENV}"
+          echo "Resolved release versionName=${VERSION_NAME}, versionCode=${VERSION_CODE} from tag ${TAG_NAME}"
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -41,65 +101,56 @@ jobs:
         run: |
           set -euo pipefail
 
-          mkdir -p release-artifacts
-          TAG_NAME="${GITHUB_REF_NAME}"
-          OUT_APK="release-artifacts/api-vault-${TAG_NAME}.apk"
+          KEYSTORE_FILE="${RUNNER_TEMP}/release.keystore"
+          trap 'rm -f "${KEYSTORE_FILE}"' EXIT
+          printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_FILE}"
 
-          if [ -n "${KEYSTORE_BASE64}" ]; then
-            echo "Signing release APK with configured repository keystore..."
-            KEYSTORE_FILE="${RUNNER_TEMP}/release.keystore"
-            printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_FILE}"
+          ./gradlew assembleRelease --stacktrace \
+            -PappVersionCode="${VERSION_CODE}" \
+            -PappVersionName="${VERSION_NAME}" \
+            -Pandroid.injected.signing.store.file="${KEYSTORE_FILE}" \
+            -Pandroid.injected.signing.store.password="${KEYSTORE_PASSWORD}" \
+            -Pandroid.injected.signing.key.alias="${KEY_ALIAS}" \
+            -Pandroid.injected.signing.key.password="${KEY_PASSWORD}"
 
-            ./gradlew assembleRelease --stacktrace \
-              -Pandroid.injected.signing.store.file="${KEYSTORE_FILE}" \
-              -Pandroid.injected.signing.store.password="${KEYSTORE_PASSWORD}" \
-              -Pandroid.injected.signing.key.alias="${KEY_ALIAS}" \
-              -Pandroid.injected.signing.key.password="${KEY_PASSWORD}"
-
-            BUILT_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" ! -name "*unsigned*" | head -n 1)
-            if [ -z "${BUILT_APK}" ]; then
-              echo "Error: Signed release APK not found."
-              exit 1
-            fi
-            cp "${BUILT_APK}" "${OUT_APK}"
-            rm -f "${KEYSTORE_FILE}"
-          else
-            echo "No ANDROID_KEYSTORE_BASE64 secret found; building release APK and signing with fallback debug key..."
-            ./gradlew assembleRelease --stacktrace
-
-            UNSIGNED_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
-            if [ -z "${UNSIGNED_APK}" ]; then
-              echo "Error: Release APK not found."
-              exit 1
-            fi
-
-            BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME}/build-tools/"* | sort -V | tail -n 1)
-            DEBUG_KEYSTORE="${RUNNER_TEMP}/debug-fallback.keystore"
-            keytool -genkeypair -v \
-              -keystore "${DEBUG_KEYSTORE}" \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-
-            "${BUILD_TOOLS_DIR}/zipalign" -f -p 4 "${UNSIGNED_APK}" "${RUNNER_TEMP}/aligned.apk"
-            "${BUILD_TOOLS_DIR}/apksigner" sign \
-              --ks "${DEBUG_KEYSTORE}" \
-              --ks-pass pass:android \
-              --ks-key-alias androiddebugkey \
-              --key-pass pass:android \
-              --out "${OUT_APK}" \
-              "${RUNNER_TEMP}/aligned.apk"
-
-            "${BUILD_TOOLS_DIR}/apksigner" verify "${OUT_APK}"
-            rm -f "${DEBUG_KEYSTORE}" "${RUNNER_TEMP}/aligned.apk"
+          BUILT_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" ! -name "*unsigned*" | head -n 1)
+          if [ -z "${BUILT_APK}" ]; then
+            echo "::error::Signed release APK was not produced by assembleRelease."
+            exit 1
           fi
 
-          (cd release-artifacts && sha256sum "api-vault-${TAG_NAME}.apk" > "api-vault-${TAG_NAME}.apk.sha256")
-          ls -lh release-artifacts
+          mkdir -p release-artifacts
+          OUT_APK="release-artifacts/api-vault-${GITHUB_REF_NAME}.apk"
+          cp "${BUILT_APK}" "${OUT_APK}"
+
+      - name: Verify APK signature, version metadata, and SHA-256 checksum
+        run: |
+          set -euo pipefail
+
+          OUT_APK="release-artifacts/api-vault-${GITHUB_REF_NAME}.apk"
+          BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME}/build-tools/"* | sort -V | tail -n 1)
+
+          echo "Verifying APK signature..."
+          "${BUILD_TOOLS_DIR}/apksigner" verify --verbose --print-certs "${OUT_APK}"
+
+          echo "Verifying APK versionName and versionCode..."
+          BADGING=$("${BUILD_TOOLS_DIR}/aapt2" dump badging "${OUT_APK}")
+          echo "${BADGING}" | head -n 5
+          if ! echo "${BADGING}" | grep -q "versionCode='${VERSION_CODE}'"; then
+            echo "::error::APK versionCode does not match expected ${VERSION_CODE}."
+            exit 1
+          fi
+          if ! echo "${BADGING}" | grep -q "versionName='${VERSION_NAME}'"; then
+            echo "::error::APK versionName does not match expected ${VERSION_NAME}."
+            exit 1
+          fi
+
+          echo "Generating and verifying SHA-256 checksum..."
+          (
+            cd release-artifacts
+            sha256sum "api-vault-${GITHUB_REF_NAME}.apk" > "api-vault-${GITHUB_REF_NAME}.apk.sha256"
+            sha256sum -c "api-vault-${GITHUB_REF_NAME}.apk.sha256"
+          )
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

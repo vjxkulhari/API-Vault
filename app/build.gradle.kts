@@ -7,12 +7,15 @@ plugins {
 android {
   namespace = "com.apikeyvault.app"
   compileSdk = 36
+  val releaseVersionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull()
+  val releaseVersionName = providers.gradleProperty("appVersionName").orNull?.takeIf { it.isNotBlank() }
+
   defaultConfig {
     applicationId = "com.apikeyvault.app"
     minSdk = 26
     targetSdk = 36
-    versionCode = 4
-    versionName = "1.0.3"
+    versionCode = releaseVersionCode ?: 4
+    versionName = releaseVersionName ?: "1.0.3"
   }
 
   buildTypes {
