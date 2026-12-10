@@ -1,0 +1,112 @@
+name: Release APK
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Build and sign Release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p release-artifacts
+          TAG_NAME="${GITHUB_REF_NAME}"
+          OUT_APK="release-artifacts/api-vault-${TAG_NAME}.apk"
+
+          if [ -n "${KEYSTORE_BASE64}" ]; then
+            echo "Signing release APK with configured repository keystore..."
+            KEYSTORE_FILE="${RUNNER_TEMP}/release.keystore"
+            printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_FILE}"
+
+            ./gradlew assembleRelease --stacktrace \
+              -Pandroid.injected.signing.store.file="${KEYSTORE_FILE}" \
+              -Pandroid.injected.signing.store.password="${KEYSTORE_PASSWORD}" \
+              -Pandroid.injected.signing.key.alias="${KEY_ALIAS}" \
+              -Pandroid.injected.signing.key.password="${KEY_PASSWORD}"
+
+            BUILT_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" ! -name "*unsigned*" | head -n 1)
+            if [ -z "${BUILT_APK}" ]; then
+              echo "Error: Signed release APK not found."
+              exit 1
+            fi
+            cp "${BUILT_APK}" "${OUT_APK}"
+            rm -f "${KEYSTORE_FILE}"
+          else
+            echo "No ANDROID_KEYSTORE_BASE64 secret found; building release APK and signing with fallback debug key..."
+            ./gradlew assembleRelease --stacktrace
+
+            UNSIGNED_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
+            if [ -z "${UNSIGNED_APK}" ]; then
+              echo "Error: Release APK not found."
+              exit 1
+            fi
+
+            BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME}/build-tools/"* | sort -V | tail -n 1)
+            DEBUG_KEYSTORE="${RUNNER_TEMP}/debug-fallback.keystore"
+            keytool -genkeypair -v \
+              -keystore "${DEBUG_KEYSTORE}" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+
+            "${BUILD_TOOLS_DIR}/zipalign" -f -p 4 "${UNSIGNED_APK}" "${RUNNER_TEMP}/aligned.apk"
+            "${BUILD_TOOLS_DIR}/apksigner" sign \
+              --ks "${DEBUG_KEYSTORE}" \
+              --ks-pass pass:android \
+              --ks-key-alias androiddebugkey \
+              --key-pass pass:android \
+              --out "${OUT_APK}" \
+              "${RUNNER_TEMP}/aligned.apk"
+
+            "${BUILD_TOOLS_DIR}/apksigner" verify "${OUT_APK}"
+            rm -f "${DEBUG_KEYSTORE}" "${RUNNER_TEMP}/aligned.apk"
+          fi
+
+          (cd release-artifacts && sha256sum "api-vault-${TAG_NAME}.apk" > "api-vault-${TAG_NAME}.apk.sha256")
+          ls -lh release-artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: API Vault ${{ github.ref_name }}
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            release-artifacts/api-vault-${{ github.ref_name }}.apk
+            release-artifacts/api-vault-${{ github.ref_name }}.apk.sha256
