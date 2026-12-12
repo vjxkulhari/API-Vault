@@ -18,8 +18,29 @@ android {
     versionName = releaseVersionName ?: "1.0.3"
   }
 
+  signingConfigs {
+    create("release") {
+      val storeFilePath = providers.gradleProperty("android.injected.signing.store.file").orNull
+        ?: System.getenv("ANDROID_KEYSTORE_FILE")
+      val storePass = providers.gradleProperty("android.injected.signing.store.password").orNull
+        ?: System.getenv("ANDROID_KEYSTORE_PASSWORD")
+      val alias = providers.gradleProperty("android.injected.signing.key.alias").orNull
+        ?: System.getenv("ANDROID_KEY_ALIAS")
+      val keyPass = providers.gradleProperty("android.injected.signing.key.password").orNull
+        ?: System.getenv("ANDROID_KEY_PASSWORD")
+
+      if (!storeFilePath.isNullOrBlank() && !storePass.isNullOrBlank() && !alias.isNullOrBlank() && !keyPass.isNullOrBlank()) {
+        storeFile = file(storeFilePath)
+        storePassword = storePass
+        keyAlias = alias
+        keyPassword = keyPass
+      }
+    }
+  }
+
   buildTypes {
     release {
+      signingConfig = signingConfigs.getByName("release")
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }

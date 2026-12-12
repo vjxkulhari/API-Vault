@@ -34,7 +34,7 @@ data class ApiKeyEntry(
 
 @Serializable
 enum class ThemeMode(val displayName: String) {
-  SYSTEM("Auto"),
+  SYSTEM("System"),
   DARK("Dark"),
   LIGHT("Light"),
 }

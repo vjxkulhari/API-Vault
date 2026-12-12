@@ -3,17 +3,17 @@ package com.apikeyvault.app.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Light Mode: Dark Orange / Burnt Amber Liquid Glass palette
-val primaryLight = Color(0xFFC2410C)
+val primaryLight = Color(0xFFC15F3C)
 val onPrimaryLight = Color(0xFFFFFFFF)
-val primaryContainerLight = Color(0xFFFFE4D6)
+val primaryContainerLight = Color(0xFFF3E1D8)
 val onPrimaryContainerLight = Color(0xFF5C1900)
 val secondaryLight = Color(0xFF8C3B19)
 val onSecondaryLight = Color(0xFFFFFFFF)
 val secondaryContainerLight = Color(0xFFFBE9E0)
 val onSecondaryContainerLight = Color(0xFF471A06)
-val tertiaryLight = Color(0xFF9A3412)
+val tertiaryLight = Color(0xFFC15F3C)
 val onTertiaryLight = Color(0xFFFFFFFF)
-val tertiaryContainerLight = Color(0xFFFFE8D9)
+val tertiaryContainerLight = Color(0xFFF3E1D8)
 val onTertiaryContainerLight = Color(0xFF4A1604)
 val backgroundLight = Color(0xFFFBF5F1)
 val onBackgroundLight = Color(0xFF1E120C)

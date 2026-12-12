@@ -613,12 +613,12 @@ fun SettingsAndBackupSheet(
     checkedTrackColor = MaterialTheme.colorScheme.primary,
     uncheckedThumbColor = if (darkTheme) Color(0xFFE9D5FF) else Color(0xFF644D42),
     uncheckedTrackColor = if (darkTheme) Color(0xFF281A42) else Color(0xFFEDDCD2),
-    uncheckedBorderColor = if (darkTheme) Color(0xFFA855F7).copy(alpha = 0.65f) else Color(0xFFC2410C).copy(alpha = 0.55f),
+    uncheckedBorderColor = if (darkTheme) Color(0xFFA855F7).copy(alpha = 0.65f) else Color(0xFFC15F3C).copy(alpha = 0.55f),
     disabledCheckedThumbColor = Color.White.copy(alpha = 0.7f),
     disabledCheckedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
     disabledUncheckedThumbColor = (if (darkTheme) Color(0xFFE9D5FF) else Color(0xFF644D42)).copy(alpha = 0.65f),
     disabledUncheckedTrackColor = if (darkTheme) Color(0xFF281A42).copy(alpha = 0.75f) else Color(0xFFEDDCD2).copy(alpha = 0.75f),
-    disabledUncheckedBorderColor = if (darkTheme) Color(0xFFA855F7).copy(alpha = 0.45f) else Color(0xFFC2410C).copy(alpha = 0.40f),
+    disabledUncheckedBorderColor = if (darkTheme) Color(0xFFA855F7).copy(alpha = 0.45f) else Color(0xFFC15F3C).copy(alpha = 0.40f),
   )
   val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
 

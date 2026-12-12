@@ -16,7 +16,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -154,7 +158,7 @@ fun VaultHomeScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
           if (uiState.isLoaded && uiState.entries.isNotEmpty()) {
-            Box(modifier = Modifier.padding(bottom = 44.dp)) {
+            Box {
               LiquidGlassFab(onClick = onAddClick)
             }
           }
@@ -199,7 +203,7 @@ fun VaultHomeScreen(
                     start = 16.dp,
                     end = 16.dp,
                     top = topListPadding,
-                    bottom = 112.dp,
+                    bottom = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                   ),
                   verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -404,52 +408,38 @@ private fun VaultGlassHeader(
   val darkTheme = LocalVaultDarkTheme.current
   val themeIcon = if (darkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode
   val logoRes = if (darkTheme) R.drawable.ic_vault_logo_dark else R.drawable.ic_vault_logo_light
-  val navShape = RoundedCornerShape(
-    topStart = 0.dp,
-    topEnd = 0.dp,
-    bottomStart = 26.dp,
-    bottomEnd = 26.dp,
-  )
-  val navGradient = if (darkTheme) {
+  val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+  val topFadeBrush = if (darkTheme) {
     Brush.verticalGradient(
-      colorStops = arrayOf(
-        0.0f to Color(0xFF0D0817),
-        1.0f to Color(0xFF0D0817),
+      colors = listOf(
+        Color.Black.copy(alpha = 0.82f),
+        Color.Black.copy(alpha = 0.42f),
+        Color.Transparent,
       ),
     )
   } else {
+    val bg = MaterialTheme.colorScheme.background
     Brush.verticalGradient(
-      colorStops = arrayOf(
-        0.0f to Color(0xFF7C2D12),
-        0.52f to Color(0xFF9A3412),
-        1.0f to Color(0xFFC2410C),
+      colors = listOf(
+        bg.copy(alpha = 0.90f),
+        bg.copy(alpha = 0.48f),
+        Color.Transparent,
       ),
     )
   }
 
-  Box(
-    modifier = Modifier
-      .fillMaxWidth()
-      .shadow(
-        elevation = if (darkTheme) 4.dp else 14.dp,
-        shape = navShape,
-        ambientColor = if (darkTheme) Color.Black.copy(alpha = 0.35f) else Color(0xFF7C2D12).copy(alpha = 0.45f),
-        spotColor = if (darkTheme) Color.Black.copy(alpha = 0.40f) else Color(0xFF431407).copy(alpha = 0.50f),
-      )
-      .liquidGlassSurface(
-        shape = navShape,
-        surfaceBrush = navGradient,
-        blurRadiusDp = 24f,
-        lensHeightDp = 18f,
-        lensAmountDp = 18f,
-        highlightAlpha = 0.65f,
-      ),
-  ) {
+  Box(modifier = Modifier.fillMaxWidth()) {
+    Box(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(statusBarTop + 76.dp)
+        .background(topFadeBrush),
+    )
     Row(
       modifier = Modifier
         .fillMaxWidth()
         .statusBarsPadding()
-        .padding(start = 16.dp, end = 16.dp, top = 36.dp, bottom = 16.dp),
+        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Image(
@@ -482,13 +472,17 @@ private fun VaultGlassHeader(
         )
       }
 
+      val headerIconTint = if (darkTheme) Color(0xFFF5F5F5) else Color(0xFF1C1C1C)
+      val headerPillBg = if (darkTheme) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.08f)
+      val headerPillBorder = if (darkTheme) Color.White.copy(alpha = 0.34f) else Color.Black.copy(alpha = 0.16f)
+
       Box(
         modifier = Modifier
           .padding(end = 8.dp)
           .size(38.dp)
           .clip(CircleShape)
-          .background(Color.White.copy(alpha = 0.16f))
-          .border(1.dp, Color.White.copy(alpha = 0.34f), CircleShape)
+          .background(headerPillBg)
+          .border(1.dp, headerPillBorder, CircleShape)
           .graphicsLayer { rotationZ = themeIconRotation }
           .clickable { onToggleTheme(darkTheme) },
         contentAlignment = Alignment.Center,
@@ -496,7 +490,7 @@ private fun VaultGlassHeader(
         Icon(
           imageVector = themeIcon,
           contentDescription = if (darkTheme) "Switch to Light Mode" else "Switch to Dark Mode",
-          tint = Color.White,
+          tint = headerIconTint,
           modifier = Modifier.size(19.dp),
         )
       }
@@ -505,15 +499,15 @@ private fun VaultGlassHeader(
         modifier = Modifier
           .size(38.dp)
           .clip(CircleShape)
-          .background(Color.White.copy(alpha = 0.16f))
-          .border(1.dp, Color.White.copy(alpha = 0.34f), CircleShape)
+          .background(headerPillBg)
+          .border(1.dp, headerPillBorder, CircleShape)
           .clickable(onClick = onSettingsClick),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
           imageVector = Icons.Outlined.Settings,
           contentDescription = "Security & Backup",
-          tint = Color.White,
+          tint = headerIconTint,
           modifier = Modifier.size(19.dp),
         )
       }

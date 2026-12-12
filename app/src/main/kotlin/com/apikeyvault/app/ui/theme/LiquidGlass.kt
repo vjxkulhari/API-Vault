@@ -72,7 +72,7 @@ fun LiquidGlassMeshCanvas(
 
       drawCircle(
         brush = Brush.radialGradient(
-          colors = listOf(Color(0xFFC2410C).copy(alpha = 0.26f), Color.Transparent),
+          colors = listOf(Color(0xFFC15F3C).copy(alpha = 0.26f), Color.Transparent),
           center = Offset(size.width * 0.90f, size.height * 0.38f),
           radius = size.width * 0.78f,
         ),
@@ -342,5 +342,5 @@ fun accentGradientColors(darkTheme: Boolean): List<Color> =
   if (darkTheme) {
     listOf(Color(0xFF9333EA), Color(0xFFC026D3))
   } else {
-    listOf(Color(0xFFC2410C), Color(0xFFEA580C))
+    listOf(Color(0xFFC15F3C), Color(0xFFC15F3C))
   }

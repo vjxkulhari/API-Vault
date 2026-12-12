@@ -131,7 +131,13 @@ jobs:
           BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME}/build-tools/"* | sort -V | tail -n 1)
 
           echo "Verifying APK signature..."
-          "${BUILD_TOOLS_DIR}/apksigner" verify --verbose --print-certs "${OUT_APK}"
+          SIGNER_OUTPUT=$("${BUILD_TOOLS_DIR}/apksigner" verify --verbose --print-certs "${OUT_APK}")
+          echo "${SIGNER_OUTPUT}"
+          EXPECTED_SHA256="60a9afacd3a882ac02d8a114479b7bde65e6ff0aaf7ae55064d66ebe53ff6ddb"
+          if ! echo "${SIGNER_OUTPUT}" | grep -qi "${EXPECTED_SHA256}"; then
+            echo "::error::APK signing certificate SHA-256 does not match expected release certificate (${EXPECTED_SHA256})."
+            exit 1
+          fi
 
           echo "Verifying APK versionName and versionCode..."
           BADGING=$("${BUILD_TOOLS_DIR}/aapt2" dump badging "${OUT_APK}")
